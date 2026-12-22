@@ -1,117 +1,72 @@
 # quickshare-nix
 
-A Nix Flake for [JaxonWright/quickshare](https://github.com), an Android Quick Share CLI for Linux with a JSON event stream for front-ends.
+Nix flake packaging for the [quickshare](https://github.com) Android Quick Share CLI tool on Linux.
+
+> [!NOTE]
+> This README was generated with the assistance of AI.
 
 
 ## Quick Start
 
-### Run without installing
+Try the CLI without permanent installation:
 
 ```bash
 nix run github:mayureshsaitwal/quickshare-nix -- --help
 ```
 
-### Install to user profile
+Install directly into your user profile:
 
 ```bash
 nix profile install github:mayureshsaitwal/quickshare-nix
 ```
 
----
+## NixOS Setup
 
-## NixOS Installation
+Declare the flake input in your system `flake.nix`:
 
-1. Add this repository to your `flake.nix` inputs:
-
-   ```nix
-   {
-     inputs = {
-       nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-       quickshare.url = "github:mayureshsaitwal/quickshare-nix";
-     };
-
-     outputs = { self, nixpkgs, ... }@inputs: {
-       nixosConfigurations.your-hostname = nixpkgs.lib.nixosSystem {
-         system = "x86_64-linux"; # or "aarch64-linux"
-         specialArgs = { inherit inputs; };
-         modules = [ ./configuration.nix ];
-       };
-     };
-   }
-   ```
-
-2. Add the package and required runtime settings to your `configuration.nix`:
-
-   ```nix
-   { config, pkgs, inputs, ... }:
-
-   {
-     environment.systemPackages = [
-       inputs.quickshare.packages.\${pkgs.stdenv.hostPlatform.system}.default
-     ];
-
-     # Required: BlueZ is needed to send Bluetooth wake advertisements to phones
-     hardware.bluetooth.enable = true;
-
-     # Required for receiving files: Allow incoming TCP connections on port 53318
-     networking.firewall.allowedTCPPorts = [ 53318 ];
-   }
-   ```
-
-3. Rebuild your system:
-   ```bash
-   sudo nixos-rebuild switch --flake .#your-hostname
-   ```
-
----
-
-## Home Manager Installation
-
-1. Add `quickshare.url = "github:YOUR_USERNAME/quickshare-nix";` to your `flake.nix` inputs and pass `inputs` via `extraSpecialArgs`.
-2. Add the package to your `home.nix`:
-
-   ```nix
-   { config, pkgs, inputs, ... }:
-
-   {
-     home.packages = [
-       inputs.quickshare.packages.\${pkgs.stdenv.hostPlatform.system}.default
-     ];
-   }
-   ```
-
-   _(Note: If you are on NixOS, you still need to enable Bluetooth and open TCP port `53318` in your system's `configuration.nix`.)_
-
----
-
-## Usage Examples
-
-Check system readiness (Bluetooth, firewall, downloads directory):
-
-```bash
-quickshare doctor
+```nix
+inputs.quickshare.url = "github:mayureshsaitwal/quickshare-nix";
 ```
 
-Scan for nearby Android devices:
+Add the binary, enable Bluetooth discovery, and open the transfer port in `configuration.nix`:
 
-```bash
-quickshare browse
+```nix
+{ pkgs, inputs, ... }:
+{
+  environment.systemPackages = [
+    inputs.quickshare.packages.\${pkgs.stdenv.hostPlatform.system}.default
+  ];
+  hardware.bluetooth.enable = true;
+  networking.firewall.allowedTCPPorts = [ 53318 ];
+}
 ```
 
-Send files to a device:
+Apply your changes with `sudo nixos-rebuild switch --flake .`.
 
-```bash
-quickshare send --to "Device Name" photo.jpg document.pdf
+## Home Manager Setup
+
+Add the same `inputs.quickshare.url` line to your flake inputs, then include the package in `home.nix`:
+
+```nix
+{ pkgs, inputs, ... }:
+{
+  home.packages = [
+    inputs.quickshare.packages.\${pkgs.stdenv.hostPlatform.system}.default
+  ];
+}
 ```
 
-Listen for incoming files:
+Ensure BlueZ and TCP port `53318` remain enabled at the system level.
 
-```bash
-quickshare receive
-```
+## Common Commands
 
-For full usage details, JSON output schemas, and troubleshooting, see the [upstream documentation](https://github.com).
+- `quickshare doctor` — Verify Bluetooth, firewall, and download folder readiness.
+- `quickshare browse` — Scan for visible nearby Android phones.
+- `quickshare send --to "Phone" file.pdf` — Transmit files to a target device.
+- `quickshare receive` — Accept incoming file transfers.
+
+See the [upstream project page](https://github.com) for JSON stream details and troubleshooting.
 
 ## License
 
-This flake packaging is licensed under the GPL-3.0 license, matching the upstream [quickshare](https://github.com) project.
+Distributed under GPL-3.0 to match the upstream project.
